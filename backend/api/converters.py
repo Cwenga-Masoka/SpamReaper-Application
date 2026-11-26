@@ -2,7 +2,7 @@ from email.errors import HeaderParseError
 from email.header import decode_header, make_header
 from email.utils import parseaddr
 
-from api.schemas import CurrentUserResponse, SpamEmailResponse
+from api.schemas import CurrentUserResponse, SpamEmailResponse, ReminderResponse
 from auth.constants import PROFILE_EMAIL_KEY, PROFILE_NAME_KEY, PROFILE_PICTURE_KEY
 from spam.retention import calculate_days_left
 
@@ -38,4 +38,14 @@ def to_current_user_response(profile: dict) -> CurrentUserResponse:
         name=profile.get(PROFILE_NAME_KEY) or email,
         avatar_url=profile.get(PROFILE_PICTURE_KEY, NO_AVATAR_URL),
         email=email,
+    )
+
+def to_reminder_response(
+    messages: list[dict],
+    days_before_deletion: int,
+    max_previews: int,
+) -> ReminderResponse:
+    return ReminderResponse(
+        emails=[to_spam_email_response(message, days_before_deletion) for message in messages],
+        max_previews=max_previews,
     )

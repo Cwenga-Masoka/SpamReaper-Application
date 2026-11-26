@@ -13,6 +13,7 @@ export const API_ENDPOINT = Object.freeze({
   UNTRASH_EMAILS: `${API_PREFIX}/untrash/bulk`,
   AUTH_LOGIN: `${API_PREFIX}/auth/login`,
   AUTH_ME: `${API_PREFIX}/auth/me`,
+  REMINDERS: `${API_PREFIX}/reminders`,
 })
 
 export const HTTP_METHOD = Object.freeze({

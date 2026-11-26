@@ -6,6 +6,8 @@ import Header from '../components/Header'
 import ScanButton from '../components/ScanButton'
 import SearchBar from '../components/SearchBar'
 import Toast from '../components/Toast'
+import ReminderPrompt from '../components/ReminderPrompt'
+import { useReminders } from '../hooks/useReminders'
 import { NO_EMAILS } from '../constants/inbox'
 import { useEmailActions } from '../hooks/useEmailActions'
 import { useFetch } from '../hooks/useFetch'
@@ -47,6 +49,8 @@ const PAGE_CLASSES =
   })
   const { scan, isScanning } = useScan({ showToast, onScanDone: reload, onNotLoggedIn })
 
+  const { permission, enableReminders } = useReminders()
+
   const hasVisibleEmails = visibleEmails.length > 0
 
   return (
@@ -57,6 +61,9 @@ const PAGE_CLASSES =
         pendingCount={emails.length}
         action={<ScanButton onScan={scan} isScanning={isScanning} />}
       />
+
+<ReminderPrompt permission={permission} onEnable={enableReminders} />
+
       <SearchBar value={searchText} onChange={setSearchText} />
       <FilterChips
         counts={counts}

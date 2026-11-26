@@ -13,7 +13,7 @@ from api.constants import (
 )
 from api.error_handling import convert_not_logged_in_to_401, convert_unexpected_errors_to_500
 from api.lifespan import lifespan
-from api.routers import app_settings, emails, history, login, root
+from api.routers import app_settings, emails, history, login, reminders, root
 from auth.constants import (
     SESSION_COOKIE_NAME,
     SESSION_HTTPS_ONLY,
@@ -53,3 +53,4 @@ app.include_router(emails.router)
 app.include_router(history.router)
 app.include_router(login.router)
 app.include_router(app_settings.router)
+app.include_router(reminders.router)

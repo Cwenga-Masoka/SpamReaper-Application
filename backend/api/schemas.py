@@ -35,3 +35,7 @@ class CurrentUserResponse(CamelCaseResponse):
     name: str
     avatar_url: str
     email: str
+
+class ReminderResponse(CamelCaseResponse):
+    emails: list[SpamEmailResponse]
+    max_previews: int

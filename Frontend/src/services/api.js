@@ -58,3 +58,5 @@ export const untrashEmails = (ids) =>
 export function fetchCurrentUser() {
   return request(API_ENDPOINT.AUTH_ME, HTTP_METHOD.GET)
 }
+
+export const fetchReminders = () => request(API_ENDPOINT.REMINDERS)

@@ -34,6 +34,7 @@ class Route(StrEnum):
     AUTH_ME = API_PREFIX + "/auth/me"
     AUTH_LOGOUT = API_PREFIX + "/auth/logout"
     AUTH_CALLBACK = CALLBACK_PATH
+    REMINDERS = API_PREFIX + "/reminders"
 
 
 class ErrorMessage(StrEnum):
@@ -58,3 +59,4 @@ class Tag(StrEnum):
     HISTORY = "history"
     SETTINGS = "settings"
     AUTH = "auth"
+    REMINDERS = "reminders"

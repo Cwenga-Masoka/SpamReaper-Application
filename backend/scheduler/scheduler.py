@@ -6,9 +6,8 @@ from auth.errors import NotLoggedInError
 from gmail.email_reader import get_spam_emails
 from storage.flagged_emails import FlaggedMessageRepository
 from gmail.email_deleter import trash_multiple_emails
-from notifications.notifier import send_reminder_notification
 from settings.config_manager import get_setting, save_setting
-from spam.retention import get_days_before_deletion, is_auto_delete_enabled, is_due_for_deletion, is_due_for_reminder
+from spam.retention import get_days_before_deletion, is_auto_delete_enabled, is_due_for_deletion
 from storage.action_history import ActionHistoryRepository
 
 AUTO_DELETE_OFF_MESSAGE: Final = "Auto-delete is turned off — skipping reminders and deletions."
@@ -53,7 +52,7 @@ class SpamWorkflowService:
             print(f"Scan failed: {str(e)}")
 
     def check_for_deletions(self):
-        """Sends reminders and trashes messages according to the retention rules, unless auto-delete is off."""
+        """Trashes messages that reached the deletion limit, unless auto-delete is off. Reminders are shown by the web page."""
         if not is_auto_delete_enabled():
             print(AUTO_DELETE_OFF_MESSAGE)
             return
@@ -61,28 +60,20 @@ class SpamWorkflowService:
         days_before_deletion = get_days_before_deletion()
         messages = self.db_repo.get_all_flagged_messages()
 
-        notify_list = [
-            message for message in messages
-            if is_due_for_reminder(message["days_old"], days_before_deletion)
-        ]
         delete_list = [
             message for message in messages
             if is_due_for_deletion(message["days_old"], days_before_deletion)
         ]
 
-        if not notify_list and not delete_list:
+        if not delete_list:
             print("No messages due for deletion today.")
             return
 
-        if notify_list:
-            print(f"Sending reminder notifications for {len(notify_list)} messages.")
-            send_reminder_notification(notify_list)
+        print(f"Auto deleting {len(delete_list)} emails that reached the deletion limit.")
+        ids_to_delete = [message["sms_id"] for message in delete_list]
+        trash_multiple_emails(ids_to_delete, self.db_repo, self.history_repo)
 
-        if delete_list:
-            print(f"Auto deleting {len(delete_list)} emails that reached the deletion limit.")
-            ids_to_delete = [message["sms_id"] for message in delete_list]
-            trash_multiple_emails(ids_to_delete, self.db_repo, self.history_repo)
-            
+                    
 def scheduler_loop():
     """
     Runs forever in the background, executing our scan and deletion checks on a timer.

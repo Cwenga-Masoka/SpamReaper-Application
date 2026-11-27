@@ -11,7 +11,6 @@ def are_reminders_enabled() -> bool:
     """Reminders warn about auto-delete, so both settings must be on."""
     return get_setting_or_default(NOTIFICATION_ENABLED_KEY) and is_auto_delete_enabled()
 
-
 def get_max_previews() -> int:
     return get_setting_or_default(MAX_NOTIFICATION_PREVIEWS_KEY)
 

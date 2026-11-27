@@ -2,7 +2,7 @@ from email.errors import HeaderParseError
 from email.header import decode_header, make_header
 from email.utils import parseaddr
 
-from api.schemas import CurrentUserResponse, SpamEmailResponse, ReminderResponse
+from api.schemas import CurrentUserResponse, SpamEmailResponse, ReminderResponse, HistoryItemResponse
 from auth.constants import PROFILE_EMAIL_KEY, PROFILE_NAME_KEY, PROFILE_PICTURE_KEY
 from spam.retention import calculate_days_left
 
@@ -21,15 +21,30 @@ def split_sender(raw_sender: str) -> tuple[str, str]:
     return display_name, address or raw_sender
 
 
-def to_spam_email_response(message: dict, days_before_deletion: int) -> SpamEmailResponse:
+def _to_email_fields(message: dict) -> dict:
     sender_name, sender_address = split_sender(message["sender"])
+    return {
+        "id": message["sms_id"],
+        "sender_name": sender_name,
+        "sender_address": sender_address,
+        "subject": _decode_header_text(message["subject"] or ""),
+        "preview": message["preview"] or "",
+    }
+
+
+def to_spam_email_response(message: dict, days_before_deletion: int) -> SpamEmailResponse:
     return SpamEmailResponse(
-        id=message["sms_id"],
-        sender_name=sender_name,
-        sender_address=sender_address,
-        subject=_decode_header_text(message["subject"] or ""),
-        preview=message["preview"] or "",
+        **_to_email_fields(message),
         days_left=calculate_days_left(message["days_old"], days_before_deletion),
+    )
+
+
+def to_history_item_response(record: dict) -> HistoryItemResponse:
+    return HistoryItemResponse(
+        **_to_email_fields(record),
+        action=record["action"],
+        actioned_on=record["actioned_on"],
+        days_until_permanent=record["days_until_permanent"],
     )
 
 def to_current_user_response(profile: dict) -> CurrentUserResponse:

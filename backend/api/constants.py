@@ -44,6 +44,7 @@ class ErrorMessage(StrEnum):
     KEEP_FAILED = "Failed to keep email."
     SETTING_UPDATE_FAILED = "Failed to update setting '{key}'."
     INTERNAL_ERROR = "Something went wrong on the server."
+    INVALID_SETTING_VALUE = "Invalid value for setting '{key}'."
 
 class EditableSetting(StrEnum):
     DAYS_BEFORE_DELETION = DAYS_BEFORE_DELETION_KEY

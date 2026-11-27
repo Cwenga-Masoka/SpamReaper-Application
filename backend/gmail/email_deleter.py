@@ -1,6 +1,7 @@
 from auth.errors import NotLoggedInError
 from auth.gmail_auth import get_access_token
 from spam.email_keeper import keep_email
+from spam.bulk import FAILED_KEY, SUCCEEDED_KEY, run_for_each
 from storage.action_history import ActionHistoryRepository
 from storage.flagged_emails import FlaggedMessageRepository
 from storage.history_constants import HistoryAction
@@ -126,6 +127,11 @@ def untrash_email(
         print(f"Error restoring email {email_id}: {e}")
         return False
 
+def _log_bulk_summary(action_name: str, results: dict[str, list[str]]):
+    print(
+        f"{action_name} complete — "
+        f"Succeeded: {len(results[SUCCEEDED_KEY])}, Failed: {len(results[FAILED_KEY])}"
+    )
 
 def trash_multiple_emails(
     email_id_list: list,
@@ -140,19 +146,11 @@ def trash_multiple_emails(
     if history_repo is None:
         history_repo = ActionHistoryRepository()
 
-    results = {
-        "succeeded": [],
-        "failed": []
-    }
-
-    for email_id in email_id_list:
-        if trash_email(email_id, db_repo, history_repo):
-            results["succeeded"].append(email_id)
-        else:
-            results["failed"].append(email_id)
-
-    print(f"Trash complete — Succeeded: {len(results['succeeded'])}, Failed: {len(results['failed'])}")
-
+    results = run_for_each(
+        email_id_list,
+        lambda email_id: trash_email(email_id, db_repo, history_repo),
+    )
+    _log_bulk_summary("Trash", results)
     return results
 
 
@@ -169,15 +167,9 @@ def untrash_multiple_emails(
     if history_repo is None:
         history_repo = ActionHistoryRepository()
 
-    results = {
-        "succeeded": [],
-        "failed": []
-    }
-    for email_id in email_id_list:
-        if untrash_email(email_id, db_repo, history_repo):
-            results["succeeded"].append(email_id)
-        else:
-            results["failed"].append(email_id)
-
-    print(f"Restore complete — Succeeded: {len(results['succeeded'])}, Failed: {len(results['failed'])}")
+    results = run_for_each(
+        email_id_list,
+        lambda email_id: untrash_email(email_id, db_repo, history_repo),
+    )
+    _log_bulk_summary("Restore", results)
     return results

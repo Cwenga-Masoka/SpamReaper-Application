@@ -14,6 +14,7 @@ from api.constants import (
 from api.error_handling import convert_not_logged_in_to_401, convert_unexpected_errors_to_500
 from api.lifespan import lifespan
 from api.routers import app_settings, emails, history, login, reminders, root
+from api.dependencies import LOGIN_REQUIRED
 from auth.constants import (
     SESSION_COOKIE_NAME,
     SESSION_HTTPS_ONLY,
@@ -48,9 +49,19 @@ app.add_middleware(
     allow_headers=CORS_ALLOWED_HEADERS,
 )
 
-app.include_router(root.router)
-app.include_router(emails.router)
-app.include_router(history.router)
-app.include_router(login.router)
-app.include_router(app_settings.router)
-app.include_router(reminders.router)
+# Open to everyone: the welcome message and the login routes.
+PUBLIC_ROUTERS = (root.router, login.router)
+
+# Everything that touches your data needs the login cookie.
+PROTECTED_ROUTERS = (
+    emails.router,
+    history.router,
+    app_settings.router,
+    reminders.router,
+)
+
+for router in PUBLIC_ROUTERS:
+    app.include_router(router)
+
+for router in PROTECTED_ROUTERS:
+    app.include_router(router, dependencies=LOGIN_REQUIRED)

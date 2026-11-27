@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends
 
 from api.constants import HISTORY_CLEARED_MESSAGE, STATUS_SUCCESS, Route, Tag
-from api.dependencies import LOGIN_REQUIRED, get_history_repo
+from api.dependencies import get_history_repo
 from storage.action_history import ActionHistoryRepository
 from api.converters import to_history_item_response
 from api.schemas import HistoryItemResponse
 
-router = APIRouter(tags=[Tag.HISTORY], dependencies=LOGIN_REQUIRED)
+router = APIRouter(tags=[Tag.HISTORY])
 
 
 @router.get(Route.HISTORY, response_model=list[HistoryItemResponse])

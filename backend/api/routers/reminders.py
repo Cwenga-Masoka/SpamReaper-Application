@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 
 from api.constants import Route, Tag
 from api.converters import to_reminder_response
-from api.dependencies import LOGIN_REQUIRED, get_db_repo
+from api.dependencies import get_db_repo
 from api.schemas import ReminderResponse
 from notifications.reminders import (
     are_reminders_enabled,
@@ -12,7 +12,7 @@ from notifications.reminders import (
 from spam.retention import get_days_before_deletion
 from storage.flagged_emails import FlaggedMessageRepository
 
-router = APIRouter(tags=[Tag.REMINDERS], dependencies=LOGIN_REQUIRED)
+router = APIRouter(tags=[Tag.REMINDERS])
 
 
 @router.get(Route.REMINDERS, response_model=ReminderResponse)

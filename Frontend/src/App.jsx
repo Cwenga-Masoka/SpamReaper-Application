@@ -4,7 +4,7 @@ import { APP_STATUS_MESSAGE } from './constants/auth'
 import { RETRY_ACTION } from './constants/emailList'
 import { useCurrentUser } from './hooks/useCurrentUser'
 import ConnectScreen from './screens/ConnectScreen'
-import HomeScreen from './screens/HomeScreen'
+import AppRoutes from './AppRoutes'
 
 const GATE_CLASSES = 'min-h-screen bg-surface font-sans text-on-surface'
 
@@ -16,7 +16,7 @@ function App() {
   }
 
   if (user) {
-    return <HomeScreen user={user} onNotLoggedIn={reload} />
+    return <AppRoutes user={user} onNotLoggedIn={reload} />
   }
 
   return (

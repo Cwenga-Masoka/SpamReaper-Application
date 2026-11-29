@@ -60,3 +60,5 @@ export function fetchCurrentUser() {
 }
 
 export const fetchReminders = () => request(API_ENDPOINT.REMINDERS)
+
+export const fetchHistory = () => request(API_ENDPOINT.HISTORY)

@@ -18,3 +18,6 @@ export const URGENCY = Object.freeze({
     [URGENCY.SOON]: 'bg-secondary-container text-on-secondary-container',
     [URGENCY.LATER]: 'bg-surface-container text-on-surface-variant',
   })
+
+export const PURGE_URGENT_MAX_DAYS_LEFT = 3
+export const PURGE_SOON_MAX_DAYS_LEFT = 14

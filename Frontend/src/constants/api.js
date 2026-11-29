@@ -14,6 +14,7 @@ export const API_ENDPOINT = Object.freeze({
   AUTH_LOGIN: `${API_PREFIX}/auth/login`,
   AUTH_ME: `${API_PREFIX}/auth/me`,
   REMINDERS: `${API_PREFIX}/reminders`,
+  HISTORY: `${API_PREFIX}/history`,
 })
 
 export const HTTP_METHOD = Object.freeze({

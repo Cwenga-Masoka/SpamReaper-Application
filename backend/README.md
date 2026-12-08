@@ -1,162 +1,143 @@
 # SpamReaper
 
-A personal Android app that scans your Gmail inbox for spam, tracks flagged
-messages over a configurable review window, sends push notifications before
-anything gets deleted, and lets you review and keep or delete individual
-emails — all from a clean, custom-built mobile UI.
+SpamReaper is a web app that finds likely spam in your Gmail inbox, lets you review it, and moves it to the Gmail Trash.
 
-This is a personal project, built to solve a personal spam problem, not a
-published or commercially distributed app.
-
----
+It started as an Android app (Kivy) and was rebuilt as a web app. It is a personal project, built to run on your own computer for one person.
 
 ## What it does
 
-- **Scans your Gmail inbox** for spam using a two-pass keyword + sender
-  heuristic — checking sender format and subject first (fast), then falling
-  back to a full body check only when needed.
-- **Tracks flagged emails locally** in a SQLite database, with a
-  configurable "review window" (default: 5 days) before anything is
-  actually deleted.
-- **Sends a push notification** the day before a flagged email is
-  permanently removed, so nothing disappears without warning.
-- **Lets you review, keep, or delete** flagged emails individually from
-  the app, with a full history screen showing everything that's been
-  actioned — including a restore option for anything still sitting in
-  Gmail's Trash.
-- **Fully configurable** — review window length, spam keyword list, and
-  scan interval are all editable from the Settings screen, no rebuild
-  required.
+- Scans your inbox and flags emails that look like spam, using a keyword list
+- Shows flagged emails with the number of days left before they are trashed
+- Lets you **Keep** or **Trash** emails, one at a time or in bulk
+- Search and filter by urgency: Urgent, Soon, Later
+- Can trash old flagged emails automatically (you can turn this off)
+- Shows a browser reminder once a day (only while the page is open)
+- Only lets the owner's Google account log in
 
----
+**Still in progress:** the History screen. A Settings screen and a Log out button are not built yet.
 
 ## Tech stack
 
-| Layer | Tech |
+| Part | Tools |
 |---|---|
-| UI framework | [Kivy](https://kivy.org/) 2.2.1 + [KivyMD](https://kivymd.readthedocs.io/) 1.2.0 |
-| Language | Python 3.11 |
-| Android packaging | [Buildozer](https://buildozer.readthedocs.io/) + python-for-android (`v2024.01.21`) |
-| Backend / Gmail access | Gmail API via raw `requests` calls (OAuth2, no Google client library) |
-| Local storage | SQLite |
-| Notifications | [Plyer](https://plyer.readthedocs.io/) |
-| Design system | Custom "Surgical Minimalism" theme (`theme.py`) — Hanken Grotesk + JetBrains Mono |
+| Frontend | React, Vite, Tailwind CSS v4, React Router |
+| Backend | Python, FastAPI, SQLite |
+| Email | Gmail REST API with Google OAuth 2.0 |
 
-**Why raw `requests` instead of Google's official Python client?** Google's
-`google-api-python-client` pulls in `cryptography`, which fails to
-cross-compile for Android under python-for-android. Talking to the Gmail
-REST API directly with `requests` sidesteps that entirely.
-
-**Target platform:** Android API 26–35, built for `arm64-v8a` and
-`armeabi-v7a`.
-
----
-
-## Project structure
+## Project layout
 
 ```
-SpamReaper/
-├── main.py                # App entry point, screen navigation, login orchestration
-├── gmail_auth.py           # OAuth2 flow, token storage/refresh
-├── email_reader.py         # Gmail inbox scanning (metadata + body fetch)
-├── email_deleter.py        # Trash / untrash via Gmail API
-├── spam_detector.py        # Keyword + sender-pattern spam heuristics
-├── scheduler.py             # Background scan loop + deletion reminders
-├── tracker_db.py            # SQLite layer — flagged messages + action history
-├── notifier.py               # Push notifications (Plyer)
-├── config_manager.py        # Reads/writes config.json, in-memory cache
-├── config.json               # User-editable settings (review window, keywords, etc.)
-├── theme.py                    # Design tokens — colors, fonts, urgency states
-├── review_screen.py           # Main inbox review UI
-├── settings_screen.py         # Settings UI (review window, keywords, account, notifications)
-├── history_screen.py           # Action history UI (deleted / kept emails)
-├── spamreaper.kv                # Kivy layout definitions
-├── intent_filters.xml            # Android manifest intent filters (OAuth redirect)
-└── buildozer.spec                 # Android build configuration
+Frontend/          React app
+backend/
+  api/             Routes, request and response models
+  auth/            Google login and session
+  gmail/           Reads, trashes and restores emails
+  notifications/   Reminders
+  scheduler/       Background scan and auto-delete
+  settings/        Reads and saves config.json
+  spam/            Spam detection and retention rules
+  storage/         SQLite database
+  main.py          Starts the API
 ```
-
----
 
 ## Setup
 
-### Prerequisites
+You need Python 3.11 or newer, Node.js, and a Google account.
 
-- Python 3.11+ (Windows or Linux)
-- For Android builds: WSL/Ubuntu with Buildozer, python-for-android, and
-  the Android SDK/NDK toolchain
-- A Google Cloud project with the **Gmail API** enabled
-- An OAuth 2.0 client (see [Google Cloud setup](#google-cloud-setup) below)
+### 1. Google Cloud
 
-### Desktop (fastest way to test app logic)
+1. Create a project in [Google Cloud Console](https://console.cloud.google.com/).
+2. Enable the **Gmail API**.
+3. Set up the consent screen and add your email as a test user.
+4. Create an OAuth client of type **Web application**.
+5. Add this redirect URI: `http://localhost:8000/api/auth/callback`
+6. Download the JSON file and save it as `backend/web_client_secret.json`.
 
-Desktop runs the exact same Python code as Android for anything that isn't
-Android-specific (UI layout, OAuth logic, spam detection, database, etc.),
-so it's the quickest way to iterate without a full Buildozer rebuild.
+### 2. Backend
+
+These commands are for Windows.
 
 ```bash
+cd backend
 python -m venv venv
-venv\Scripts\activate          # Windows
-pip install kivy==2.2.1 kivymd==1.2.0 requests plyer
-python main.py
+venv\Scripts\activate
+pip install fastapi uvicorn requests itsdangerous python-dotenv
 ```
 
-### Android build
+Make a session key:
 
 ```bash
-# Inside WSL/Ubuntu
-source ~/SpamReaper/env/bin/activate
-export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
-
-buildozer android debug deploy run
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-> **Note:** Omit `buildozer android clean` unless you've changed native
-> dependencies in `buildozer.spec`'s `requirements` — running a full clean
-> before every build forces a complete native recompile and can turn a
-> few-minute build into an hour-long one.
+Create `backend/.env`:
 
-### Google Cloud setup
+```
+SESSION_SECRET_KEY=paste-your-key-here
+OWNER_EMAIL=you@gmail.com
+```
 
-1. Create a project in [Google Cloud Console](https://console.cloud.google.com)
-   and enable the **Gmail API**.
-2. Create an OAuth 2.0 client and configure the consent screen with the
-   `gmail.modify` scope.
-3. If the app is in "Testing" publishing status (typical for a personal
-   project), add your own Google account under **Test users** — otherwise
-   login will fail regardless of client configuration.
-4. Download the client credentials JSON and place it in the project root
-   (see `gmail_auth.py` for the expected filename).
+**Before the first run**, open `backend/config.json` and set `"auto_delete_enabled": false` while you try the app out. It is on by default.
 
----
+Start the server from inside the `backend` folder:
 
-## Current status
+```bash
+uvicorn main:app --reload
+```
 
-The backend (Gmail scanning, spam detection, tracking database, deletion,
-and notifications) is fully functional and confirmed working on-device.
+### 3. Frontend
 
-**Known issue — Gmail OAuth login on Android:** Google's OAuth flow
-requires a redirect back into the app after the user logs in via browser,
-and Android's app lifecycle makes this reliably harder than on desktop.
-A few approaches have been tried:
+Create `Frontend/.env`:
 
-- ❌ **Loopback HTTP server** (`127.0.0.1`) — works well on desktop, but
-  Android backgrounds the app and blocks the local socket the moment the
-  browser opens, even with a wake lock held.
-- ❌ **OAuth Device Authorization flow** — sidesteps the redirect problem
-  entirely, but Google blocks restricted scopes like `gmail.modify` from
-  this flow specifically.
-- 🔄 **Custom URI scheme + Android intent** (current approach) — Google
-  redirects to a custom `app://` scheme, which Android hands back to the
-  app via an intent. Currently being debugged with `adb logcat`
-  instrumentation at each handoff point to pin down exactly where
-  delivery breaks.
+```
+VITE_API_BASE_URL=http://localhost:8000
+```
 
-Once login is stable, remaining polish items include improved onboarding
-around the Android notification permission flow and general performance
-tuning of the inbox scan.
+Then run:
 
----
+```bash
+cd Frontend
+npm install
+npm run dev
+```
 
-## License
+Open http://localhost:5173 and click **Connect Gmail**.
 
-Personal project — not currently licensed for redistribution.
+## Settings
+
+Settings live in `backend/config.json`.
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `days_before_deletion` | Days an email waits before it is trashed (1 to 365) | 5 |
+| `scan_interval_hours` | How often the background job runs (1 to 168) | 24 |
+| `spam_keywords` | Words and phrases that mark an email as spam | built-in list |
+| `auto_delete_enabled` | Trash old flagged emails automatically | `true` |
+
+## API
+
+Interactive docs: http://localhost:8000/docs
+
+All data routes need you to be logged in.
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/auth/login` | Start the Google login |
+| GET | `/api/auth/callback` | Google returns here |
+| GET | `/api/auth/me` | Your name, picture and email |
+| POST | `/api/auth/logout` | Log out |
+| GET | `/api/flagged` | List flagged emails |
+| POST | `/api/scan` | Scan the inbox now |
+| POST | `/api/keep/{email_id}`, `/api/keep/bulk` | Keep emails |
+| POST | `/api/trash/{email_id}`, `/api/trash/bulk` | Move emails to Trash |
+| POST | `/api/untrash/{email_id}`, `/api/untrash/bulk` | Restore emails |
+| GET | `/api/history` | What was kept or trashed |
+| DELETE | `/api/history/{sms_id}`, `/api/history` | Remove one entry, or all |
+| GET | `/api/reminders` | Emails to remind you about |
+| GET, POST | `/api/settings` | Read or change settings |
+
+## Safety notes
+
+- This app acts on your **real** Gmail. Trashed emails stay in Gmail Trash for about 30 days.
+- Never commit `.env`, `web_client_secret.json`, `gmail_token.json` or `spamreaper.db`.
+- It is **not ready to be put online**. It needs HTTPS and secure cookies, and the `/docs` page should be hidden first.
